@@ -1,0 +1,131 @@
+# =============================================================================
+# extraction-emails - REQUIREMENTS
+# Projet Node.js. Aucune dependance Python n'est requise : ce fichier decrit
+# les exigences du projet (environnement, dependances, fonctionnalites).
+# Installation reelle des dependances : npm ci (package.json / package-lock.json)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1. ENVIRONNEMENT
+# -----------------------------------------------------------------------------
+node>=18
+npm            # fourni avec Node.js
+# Systemes : Windows (PowerShell, npm.cmd), Linux, macOS
+# Fichier .env facultatif (modele : .env.example) : PORT, delais, tentatives par site
+
+# -----------------------------------------------------------------------------
+# 2. DEPENDANCES DE PRODUCTION (versions verrouillees)
+# -----------------------------------------------------------------------------
+express==5.3.0                     # serveur et API locale
+cheerio==1.0.0-rc.12               # analyse HTML (version fixee pour Node 18)
+fflate==0.8.4                      # compression (export XLSX, a confirmer)
+react==19.3.1                      # interface
+react-dom==19.3.1
+lucide-react==1.94.0               # icones
+@fontsource-variable/inter==5.3.2  # police de l'interface
+
+# -----------------------------------------------------------------------------
+# 3. DEPENDANCES DE DEVELOPPEMENT (versions verrouillees)
+# -----------------------------------------------------------------------------
+vite==6.4.6
+tailwindcss==3.4.19
+postcss==8.5.35
+
+# -----------------------------------------------------------------------------
+# 4. COMMANDES
+# -----------------------------------------------------------------------------
+# npm ci            Installation complete depuis la racine du projet
+# npm run dev       Demarrer l'application (Express + Vite, http://127.0.0.1:5173)
+# npm test          Executer les tests
+# npm run build     Construire l'interface
+# npm run serve     Servir la version construite
+
+# -----------------------------------------------------------------------------
+# 5. EXIGENCES FONCTIONNELLES
+# -----------------------------------------------------------------------------
+# Sites : Arbeitsagentur, Azubi, Ausbildung.de, AUBI-plus
+#
+# [F01] Lancer une collecte : choix du site + URL HTTPS des resultats
+# [F02] Limite facultative d'offres (max) ; sans limite = parcours complet
+# [F03] Bouton "Utiliser un exemple" pour pre-remplir l'URL
+# [F04] Validation de l'URL selon les regles de chaque site
+# [F05] Plusieurs collectes en parallele, identifiant unique chacune
+# [F06] Extraction par offre : emails (tableau), telephone, nom du contact, adresse
+# [F07] Filtre email actif par defaut (Arbeitsagentur, Azubi, Ausbildung.de) ;
+#       AUBI-plus inclut tout ; modifiable : --require-email / --no-require-email
+#       / --include-without-email
+# [F08] Dedoublonnage (adresses distinctes et doublons comptes separement)
+# [F09] Suivi en direct (SSE) : progression, adresses distinctes, doublons, journal
+# [F10] Pause (garde le checkpoint) et Arreter (garde les donnees) ; reprise possible
+# [F11] Reprise avec limite modifiee ou retiree ; details en echec reessayes ;
+#       reprises simultanees du meme identifiant refusees
+# [F12] Les collectes continuent si l'onglet est ferme (serveur actif)
+# [F13] Import d'un ancien checkpoint (--from-checkpoint), originaux non modifies
+# [F14] Resultats pagines (25 par defaut, 200 max), pour une collecte ou toutes
+# [F15] Recherche texte (metier, employeur, email) + filtres site, ville, periode,
+#       presence d'email ; tri croissant/decroissant
+# [F16] Fiche detaillee : offre, contacts, lien d'origine
+# [F17] Resultats provisoires pendant la collecte ; regles finales a la fin
+# [F18] Export de TOUTES les lignes filtrees : JSON, CSV (UTF-8, point-virgule),
+#       XLSX (filtres, en-tete fige)
+# [F19] CSV : cellules assimilables a des formules prefixees d'une apostrophe
+# [F20] Historique des collectes de runs/, y compris celles du CLI
+# [F21] CLI : --list, --help, --site, --url, --max, --delay, --concurrency,
+#       --verbose, --out, --resume, --job-id, --from-checkpoint, --title-include,
+#       --grouped, --next-action-id, --variant, --page-size
+# [F22] Ctrl+C unique = arret propre ; meme commande + --resume pour reprendre
+# [F23] API locale REST + flux SSE :
+#       GET  /api/sites
+#       GET  /api/jobs
+#       POST /api/jobs
+#       GET  /api/jobs/:id
+#       GET  /api/events
+#       GET  /api/jobs/:id/logs
+#       POST /api/jobs/:id/pause | stop | resume
+#       GET  /api/results            GET /api/jobs/:id/results
+#       GET  /api/export/:format     GET /api/jobs/:id/export/:format
+#       Parametres : q, source, city, email=yes|no, from, to, sort, order, page, limit
+#       POST : corps JSON + Content-Type: application/json
+# [F24] Ajout d'un site : module scrapers/<site>/ (validation URL, config,
+#       pagination, fiche, conversion), createRunner, enregistrement dans
+#       scrapers/index.js et ui/src/utils.js
+# [F25] Interface : Nouvelle collecte, Suivi en direct, Resultats, Historique ;
+#       theme clair/sombre memorise
+
+# -----------------------------------------------------------------------------
+# 6. MODELE DE DONNEES COMMUN
+# -----------------------------------------------------------------------------
+# source, refnr, url, date_debut, ville, entreprise, type_contrat, temps_travail,
+# salaire, diplome_requis, metier, date_publication, date_modification,
+# description, adresse, contact_nom, telephone, email (tableau), nombre_places
+# Fichiers par collecte (runs/<id>/) : job.json, checkpoint.json, events.jsonl,
+# logs.jsonl, results.json, <recherche>_<date>.json
+
+# -----------------------------------------------------------------------------
+# 7. EXIGENCES NON FONCTIONNELLES
+# -----------------------------------------------------------------------------
+# [NF01] Performance : delai minimal 300 ms entre requetes ; concurrence 1 a 20 (defaut 3)
+# [NF02] Fiabilite : checkpoint apres chaque page ; tentatives et delais par site (.env)
+# [NF03] Securite : serveur uniquement sur 127.0.0.1 (port via PORT)
+# [NF04] Confidentialite : exclus de Git : runs/, .env, data/, output/, .scraper-state/
+# [NF05] Qualite : tests locaux par site (pagination, contacts, reprise)
+# [NF06] Portabilite : Windows, Linux, macOS
+# [NF07] Maintenabilite : dependances verrouillees (package-lock.json, npm ci)
+# [NF08] Ergonomie : interface moderne et responsive (React, Vite, Tailwind)
+
+# -----------------------------------------------------------------------------
+# 8. CONTRAINTES LEGALES ET ETHIQUES
+# -----------------------------------------------------------------------------
+# - Respecter les conditions d'utilisation et robots.txt des sites collectes
+# - RGPD : definir la finalite, limiter la duree de conservation, ne pas partager
+#   les fichiers generes (emails et coordonnees personnelles)
+# - Cadence de requetes raisonnable (--delay, --concurrency)
+
+# -----------------------------------------------------------------------------
+# 9. POINTS OUVERTS
+# -----------------------------------------------------------------------------
+# - Licence, description et topics du depot a definir
+# - Lien avec ApplyMate a clarifier
+# - Politique de conservation des donnees a preciser
+# - Confirmer le role de chaque dependance (fflate) et la concordance des
+#   versions avec package-lock.json
