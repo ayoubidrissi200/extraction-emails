@@ -1,4 +1,4 @@
-# extraction-email
+# extraction-emails
 
 Ce projet Node.js collecte les offres d’emploi et d’apprentissage de quatre sites allemands. Utiliser l’interface web locale ou le CLI pour lancer des collectes, extraire les contacts et exporter les résultats.
 
