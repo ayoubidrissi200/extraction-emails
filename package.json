@@ -1,0 +1,15 @@
+{
+  "name": "extraction-email",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Collecte des offres d’emploi et d’apprentissage en Allemagne",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node cli.js",
+    "test": "node --test tests"
+  },
+  "dependencies": {
+    "cheerio": "1.0.0-rc.12"
+  }
+}

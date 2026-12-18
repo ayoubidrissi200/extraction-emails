@@ -1,0 +1,13 @@
+node_modules/
+.local/
+.env
+.env.*
+!.env.example
+runs/
+data/
+output/
+.scraper-state/
+dist/
+coverage/
+*.log
+*.tmp
