@@ -1,6 +1,6 @@
 # extraction-email
 
-Ce projet Node.js collecte les offres d’emploi et d’apprentissage de quatre sites allemands. La phase 2 fournit un CLI et une interface JavaScript commune.
+Ce projet Node.js collecte les offres d’emploi et d’apprentissage de quatre sites allemands. Utiliser l’interface web locale ou le CLI pour lancer des collectes, extraire les contacts et exporter les résultats.
 
 ## Installation
 
@@ -9,13 +9,57 @@ Node.js 18 ou supérieur est requis. Depuis la racine du projet, exécuter les c
 ~~~powershell
 npm.cmd ci
 npm.cmd test
-node cli.js --list
-node cli.js --help
+npm.cmd run dev
 ~~~
 
 Sous Linux ou macOS, utiliser `npm` à la place de `npm.cmd`. Le fichier `.env` est facultatif. Pour régler les délais d’expiration ou les tentatives par site, partir de `.env.example`. La version de Cheerio est fixée pour conserver la compatibilité avec Node 18.
 
-## Lancer une collecte
+## Utiliser l’interface web
+
+Après `npm run dev`, ouvrir [Extraction Email](http://127.0.0.1:5173) dans le navigateur. La commande démarre Express et Vite sur le même port. Le serveur écoute uniquement sur cette machine. Pour changer de port, régler `PORT` dans `.env` avant le démarrage.
+
+1. Dans **Nouvelle collecte**, choisir le site et coller l’URL HTTPS de la page des résultats. Le bouton **Utiliser un exemple** remplit le champ. Pour un essai, saisir une limite de cinq offres. Laisser ce champ vide pour tout parcourir.
+2. Dans **Suivi en direct**, sélectionner une collecte pour voir la progression, le nombre d’adresses distinctes, les doublons et le journal. La recherche peut commencer avec un total inconnu. La progression chiffrée suit ensuite les fiches à traiter. Les autres collectes continuent lorsque vous changez de page.
+3. **Pause** interrompt les requêtes et conserve le checkpoint. **Arrêter** marque la collecte comme arrêtée et conserve les données déjà enregistrées. Ces deux états permettent une reprise. Fermer l’onglet laisse les collectes tourner tant que le serveur reste actif.
+4. Dans **Résultats**, sélectionner une collecte ou toutes, chercher un métier, un employeur ou un email et filtrer par site, ville, période de début ou présence d’email. Cliquer sur une offre pour consulter la fiche, les contacts et le lien d’origine.
+5. **Exporter** télécharge toutes les lignes filtrées et triées, y compris celles des autres pages. JSON conserve les tableaux. CSV utilise UTF-8 et le point-virgule. XLSX crée une feuille avec filtres et en-tête figé. Les cellules CSV pouvant être interprétées comme des formules sont préfixées par une apostrophe.
+6. **Historique** liste les collectes de `runs/`, y compris celles du CLI. **Reprendre** permet de continuer une recherche limitée en augmentant sa limite ou en laissant le champ vide. Pour actualiser une recherche déjà complète, créer une nouvelle collecte.
+
+Pour les collectes en cours ou interrompues, les résultats sont provisoires et présentent une ligne par fiche déjà enregistrée. Les règles finales de regroupement, les places multiples et les informations des variantes sont appliquées à la fin. Chaque collecte garde ses propres offres. Deux collectes d’une même recherche peuvent donc montrer la même annonce dans la vue agrégée.
+
+L’interface utilise React, Vite et Tailwind. Le choix du thème est conservé dans le navigateur. Pour préparer et servir une version compilée, arrêter le serveur de développement, puis exécuter les commandes suivantes.
+
+~~~powershell
+npm.cmd run build
+npm.cmd run serve
+~~~
+
+## API locale
+
+Les commandes POST attendent un corps JSON et l’en-tête `Content-Type: application/json`. Les actions sans paramètre acceptent `{}`. Une création ou une reprise renvoie la collecte et son identifiant dès le démarrage.
+
+| Méthode et chemin | Rôle |
+| --- | --- |
+| `GET /api/sites` | Registre et options par site |
+| `GET /api/jobs` | Historique et états |
+| `POST /api/jobs` | Lancement avec `site`, `url` et `options` |
+| `GET /api/jobs/:id` | État et compteurs |
+| `GET /api/events` | Flux SSE des mises à jour et logs de toutes les collectes web |
+| `GET /api/jobs/:id/logs` | Jusqu’à 300 événements récents |
+| `POST /api/jobs/:id/pause` | Mise en pause |
+| `POST /api/jobs/:id/stop` | Arrêt |
+| `POST /api/jobs/:id/resume` | Reprise avec limite `max` facultative, ou `null` pour enlever la limite |
+| `GET /api/results` ou `GET /api/jobs/:id/results` | Résultats paginés |
+| `GET /api/export/:format` ou `GET /api/jobs/:id/export/:format` | Export complet en `json`, `csv` ou `xlsx` |
+
+Les routes de lecture et d’export partagent les paramètres `q`, `source`, `city`, `email=yes|no`, `from` et `to` au format AAAA-MM-JJ, `sort` et `order=asc|desc`. La lecture accepte aussi `page` et `limit` (25 lignes par défaut, 200 au maximum).
+
+## Lancer une collecte en ligne de commande
+
+~~~powershell
+node cli.js --list
+node cli.js --help
+~~~
 
 ~~~powershell
 node cli.js --site arbeitsagentur --url "https://www.arbeitsagentur.de/jobsuche/suche?was=Pflegefachmann&wo=Berlin&suchbereich=ausbildung" --max 5 --verbose
@@ -66,6 +110,7 @@ Chaque sous-dossier `runs/<identifiant>/` contient les fichiers suivants.
 | `job.json` | Site, paramètres, état et bilan de la collecte |
 | `checkpoint.json` | Pages, cartes et position de reprise |
 | `events.jsonl` | Un événement par détail récupéré ou échoué, y compris les fiches sans email |
+| `logs.jsonl` | Journal de progression des collectes lancées sur le serveur |
 | `results.json` | Tableau unifié des offres sélectionnées |
 | `<recherche>_<date>.json` | Export du CLI au format historique, éventuellement dans `--out/<identifiant>/` |
 
@@ -96,5 +141,5 @@ const offers = await getScraper('azubi').run({
 1. Créer `scrapers/<site>/` sur le modèle d’Azubi. Définir la validation des URL, la configuration, la pagination, la récupération d’une fiche et la conversion vers les champs communs.
 2. Dans `index.js`, exporter `source` et `run` à l’aide de `createRunner` dans `core/runner.js`. Utiliser le client HTTP fourni et enregistrer la position après chaque page avec `checkpoint.saveSearch`.
 3. Définir la clé de dédoublonnage si le site utilise plusieurs catégories ou groupes. Conserver les règles spécifiques d’export dans le module du site.
-4. Ajouter le chargement du module et ses options à `scrapers/index.js`. Compléter le CLI si une nouvelle option est nécessaire.
+4. Ajouter le chargement du module et ses options à `scrapers/index.js`. Renseigner le domaine et l’URL exemple dans `ui/src/utils.js`. Si le site ajoute des options, compléter `cli.js`, `server/validation.js` et le formulaire de `ui/src/pages/NewJob.jsx`.
 5. Ajouter dans `tests/scrapers/<site>/` des tests locaux de pagination, de contacts et de reprise. Vérifier avec `npm test`, puis avec une petite recherche réelle.
