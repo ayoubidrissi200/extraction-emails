@@ -64,9 +64,12 @@ node cli.js --help
 ~~~powershell
 node cli.js --site arbeitsagentur --url "https://www.arbeitsagentur.de/jobsuche/suche?was=Pflegefachmann&wo=Berlin&suchbereich=ausbildung" --max 5 --verbose
 node cli.js --site azubi --url "https://www.azubi.de/suche?text=Ausbildung+als+Pflegefachmann&location=" --max 5
+node cli.js --site azubi --url "https://www.azubi.de/beruf/ausbildung-pflegefachfrau/ausbildungsplaetze" --max 5
 node cli.js --site ausbildung-de --url "https://www.ausbildung.de/suche/?search=Pflegefachmann%2F-frau%7C" --max 5 --grouped --no-require-email
 node cli.js --site aubi-plus --url "https://www.aubi-plus.de/suchmaschine/suche/?mSuggest=Pflegefachmann" --max 5 --require-email
 ~~~
+
+Azubi accepte les recherches `/suche` et les listes d’offres par métier, secteur, lieu ou année. Pour un métier, ouvrir la rubrique **Ausbildungsplätze** et copier le lien de cette liste. Une nouvelle collecte commence à la première page et conserve les filtres de l’URL.
 
 Le filtre email est actif par défaut sur Arbeitsagentur, Azubi et Ausbildung.de. AUBI-plus inclut toutes les annonces. `--require-email` et `--no-require-email` permettent de changer ce choix. `--include-without-email` est aussi accepté.
 

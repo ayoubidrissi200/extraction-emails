@@ -110,7 +110,9 @@ export default function NewJob({ sites, draft, setDraft, busy, start, online, al
             <button type="button" onClick={paste}>{pasted ? <ClipboardCheck/> : <Clipboard/>} Coller</button>
           </div>
           <p id="url-note" className={'hint' + (invalid ? ' dangerText' : '')}>
-            {invalid || 'Collez le lien de la page de résultats sur ' + (sites[site]?.label || 'le site sélectionné') + '.'}
+            {invalid || (site === 'azubi'
+              ? 'Collez une recherche Azubi ou une liste d’offres par métier, secteur, ville ou région.'
+              : 'Collez le lien de la page de résultats sur ' + (sites[site]?.label || 'le site sélectionné') + '.')}
           </p>
         </div>
         <div className="blockSection settings">

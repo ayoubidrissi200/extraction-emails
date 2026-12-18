@@ -17,15 +17,22 @@ export const stamp = (date) => new Date(date).toLocaleString('fr-FR', {
 export const time = (date) => new Date(date).toLocaleTimeString('fr-FR');
 
 export function nameOf(job) {
-  const params = new URL(job.url).searchParams;
-  const title = ['was', 'text', 'mSuggest', 'search'].map((key) => params.get(key)).find(Boolean);
-  return [title?.replace(/\|$/, ''), params.get('wo') || params.get('location')].filter(Boolean).join(' · ')
+  const { searchParams: params, pathname } = new URL(job.url);
+  let title = ['was', 'text', 'mSuggest', 'search'].map((key) => params.get(key)).find(Boolean);
+  let place = params.get('wo') || params.get('location');
+  if (job.source === 'azubi') {
+    const label = (slug) => slug?.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    title ||= label(pathname.match(/\/(?:beruf|bereich|duales-studium)\/([^/]+)/)?.[1])
+      || label(pathname.match(/^\/(ausbildungsplaetze-\d{4}|duales-studium-\d{4}|duale-studienplaetze)\b/)?.[1]);
+    place ||= label(pathname.match(/\/(?:stadt|bundesland)\/([^/]+)/)?.[1]);
+  }
+  return [title?.replace(/\|$/, ''), place].filter(Boolean).join(' · ')
     || 'Toutes les offres';
 }
 
 export const examples = {
   arbeitsagentur: 'https://www.arbeitsagentur.de/jobsuche/suche?was=Pflegefachmann&wo=Berlin&suchbereich=ausbildung',
-  azubi: 'https://www.azubi.de/suche?text=Pflegefachmann&location=Berlin',
+  azubi: 'https://www.azubi.de/beruf/ausbildung-pflegefachfrau/ausbildungsplaetze',
   'ausbildung-de': 'https://www.ausbildung.de/suche/?search=Pflegefachmann%2F-frau%7C',
   'aubi-plus': 'https://www.aubi-plus.de/suchmaschine/suche/?mSuggest=Pflegefachmann',
 };

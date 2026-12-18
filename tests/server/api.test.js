@@ -43,6 +43,26 @@ test('refuse les chemins, sites, ports et options non prévus', async (t) => {
   assert.equal((await call('/jobs/invalide')).status, 400);
 });
 
+test('l’API accepte une liste Azubi par métier et extrait les emails des fiches', async (t) => {
+  const { manager, call } = await setup(t);
+  const url = 'https://www.azubi.de/beruf/ausbildung-pflegefachfrau/ausbildungsplaetze';
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (href) => {
+    calls.push(href);
+    return new Response(calls.length === 1
+      ? '<div id="job-offers-wrapper"><a id="teaser_job_offer_12" href="/ausbildungsplatz/12"></a></div>'
+      : '<a href="mailto:jobs@example.org">Kontakt</a>');
+  });
+  const response = await call('/jobs', { ...params, url });
+  assert.equal(response.status, 202);
+  const job = await response.json();
+  await manager.active.get(job.id)?.finished;
+  const result = await (await call('/jobs/' + job.id + '/results')).json();
+  assert.deepEqual(calls, [url + '?page=1', 'https://www.azubi.de/ausbildungsplatz/12']);
+  assert.equal(result.total, 1);
+  assert.deepEqual(result.rows[0].email, ['jobs@example.org']);
+});
+
 test('API et flux SSE, pause persistante, reprise, arrêt, résultats et exports filtrés', async (t) => {
   const { manager, call, root } = await setup(t);
   const response = await call('/events');

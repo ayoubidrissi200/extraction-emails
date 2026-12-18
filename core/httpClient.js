@@ -30,7 +30,7 @@ export function parseRetryAfter(value) {
 export function createHttpClient(config, logger, signal) {
   const { source, timeoutMs, retries, delayMs, userAgent, isConsentPage, domain } = config;
 
-  async function request(url, { method = 'GET', headers, body, format = 'text' } = {}) {
+  async function request(url, { method = 'GET', headers, body, format = 'text', manualRedirect = false } = {}) {
     return withRetry(async (attempt) => {
       // Les liens de détail reçus du site doivent rester sur son domaine.
       const target = new URL(url);
@@ -47,8 +47,13 @@ export function createHttpClient(config, logger, signal) {
         signal?.throwIfAborted();
         if (attempt > 1) logger.progress('Nouvelle tentative ' + attempt + ' : ' + url);
         const response = await fetch(url, {
-          method, body, redirect: 'error', headers: { 'User-Agent': userAgent, ...headers }, signal: controller.signal,
+          method, body, redirect: manualRedirect ? 'manual' : 'error',
+          headers: { 'User-Agent': userAgent, ...headers }, signal: controller.signal,
         });
+        if (manualRedirect && [301, 302, 303, 307, 308].includes(response.status) && response.headers.has('location')) {
+          await response.body?.cancel().catch(() => {});
+          return { location: response.headers.get('location') };
+        }
         if (!response.ok) {
           const error = new Error(response.status === 403 && domain
             ? 'Accès refusé par ' + domain + ' (HTTP 403).'
@@ -84,13 +89,25 @@ export function createHttpClient(config, logger, signal) {
     });
   }
 
+  async function getHtml(url, { onRedirect } = {}) {
+    // Chaque redirection autorisée repasse par le contrôle de domaine et la file d’attente.
+    for (let count = 0; ; count++) {
+      const result = await request(url, {
+        format: 'html', headers: { Accept: 'text/html', 'Accept-Language': 'de-DE' },
+        manualRedirect: Boolean(onRedirect),
+      });
+      if (typeof result === 'string') return result;
+      if (count >= 3) throw new Error('Trop de redirections pour cette recherche.');
+      url = new URL(result.location, url).href;
+      onRedirect(url);
+    }
+  }
+
   return {
     request,
     getJson: (url) => request(url, {
       format: 'json', headers: { 'X-API-Key': config.apiKey, Accept: 'application/json' },
     }),
-    getHtml: (url) => request(url, {
-      format: 'html', headers: { Accept: 'text/html', 'Accept-Language': 'de-DE' },
-    }),
+    getHtml,
   };
 }
