@@ -76,6 +76,7 @@ export function createRunner(site) {
         stats.totalVacancies = current.totalVacancies ?? null;
       };
       const api = createHttpClient(config, logger, signal);
+      stats.page = Math.max(0, (checkpoint.search.nextPage ?? 1) - 1);
       await job.update('running', stats);
       logger.info('Collecte ' + job.id + ' — ' + source);
       const valid = (card) => complete(checkpoint.offers.get(key(card)));
@@ -165,9 +166,10 @@ export function createRunner(site) {
       });
       return offers;
     } catch (error) {
-      const state = signal?.aborted ? 'stopped' : 'failed';
-      await job.update(state, stats, error.message);
-      logger.emit(state, error.message);
+      const state = !signal?.aborted ? 'failed'
+        : signal.reason?.name === 'PauseError' ? 'paused' : 'stopped';
+      await job.update(state, stats, signal?.aborted ? undefined : error.message);
+      logger.emit(state, signal?.reason?.message || error.message);
       throw error;
     } finally {
       try { await checkpoint?.close(); } finally { await job.close(); }

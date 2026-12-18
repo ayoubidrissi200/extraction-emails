@@ -32,6 +32,12 @@ export function createHttpClient(config, logger, signal) {
 
   async function request(url, { method = 'GET', headers, body, format = 'text' } = {}) {
     return withRetry(async (attempt) => {
+      // Les liens de détail reçus du site doivent rester sur son domaine.
+      const target = new URL(url);
+      if (domain && (target.protocol !== 'https:' || target.port || target.username || target.password
+          || ![domain, 'www.' + domain].includes(target.hostname))) {
+        throw Object.assign(new Error('Lien externe refusé.'), { retryable: false });
+      }
       await reserve(source, delayMs, signal);
       const controller = new AbortController();
       const abort = () => controller.abort();
@@ -41,7 +47,7 @@ export function createHttpClient(config, logger, signal) {
         signal?.throwIfAborted();
         if (attempt > 1) logger.progress('Nouvelle tentative ' + attempt + ' : ' + url);
         const response = await fetch(url, {
-          method, body, headers: { 'User-Agent': userAgent, ...headers }, signal: controller.signal,
+          method, body, redirect: 'error', headers: { 'User-Agent': userAgent, ...headers }, signal: controller.signal,
         });
         if (!response.ok) {
           const error = new Error(response.status === 403 && domain
